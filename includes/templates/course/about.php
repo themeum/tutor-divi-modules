@@ -16,8 +16,18 @@ if ( ! empty( $args['course'] ) ) {
 }
 
 if ( tutor_utils()->get_option( 'enable_course_about', true, true ) ) {
-	$excerpt    		= tutor_get_the_excerpt( $course_id );
-    $string             = apply_filters( 'tutor_course_about_content', $excerpt );
+	$description = get_post_field( 'post_content', $course_id, 'raw' );
+
+	// Divi replaces the editor content with layout shortcodes. The written description is stored separately.
+	if ( 'on' === get_post_meta( $course_id, '_et_pb_use_builder', true ) ) {
+		$description = get_post_meta( $course_id, '_et_pb_old_content', true );
+	}
+
+	if ( ! is_string( $description ) || '' === trim( wp_strip_all_tags( $description ) ) ) {
+		$description = tutor_get_the_excerpt( $course_id );
+	}
+
+	$string             = apply_filters( 'tutor_course_about_content', $description );
     $content_summary 	= (bool) get_tutor_option( 'course_content_summary', true );
     $post_size_in_words = sizeof( explode(" ", $string) );
 		$word_limit    = 100;
@@ -33,7 +43,7 @@ if ( tutor_utils()->get_option( 'enable_course_about', true, true ) ) {
 	</h2>
 	
 	<div class="tutor-fs-6 tutor-color-secondary dtlms-course-about-text">
-		<?php echo $string; ?>
+		<?php echo wpautop( do_shortcode( $string ) ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 	</div>
 </div>
 
